@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduBook - Access</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* * GLOBAL THEME VARIABLES
+         * Centralized color palette for easy dark mode adjustments.
+         */
+        :root {
+            --bg-body: #0a100d;       /* Deep Black-Green background */
+            --bg-card: #141e18;       /* Slightly lighter for container */
+            --primary: #4cf137;       /* Neon Green (Brand Color) */
+            --danger: #ff3b3b;        /* Error/Login button color */
+            --text-main: #ffffff;
+            --text-muted: #84968d;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            height: 100vh;
+            display: flex; /* Centers the card vertically and horizontally */
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* --- MAIN CARD CONTAINER --- */
+        .panel-container {
+            width: 100%;
+            max-width: 450px;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        /* --- BRANDING --- */
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 25px;
+        }
+        .brand i { color: var(--primary); font-size: 2rem; }
+
+        h1 { font-size: 2.2rem; margin-bottom: 8px; font-weight: 700; }
+        .subtitle { color: var(--text-muted); margin-bottom: 25px; font-size: 0.95rem; }
+
+        /* --- ROLE TABS (Student/Teacher/Admin) --- */
+        .toggle-wrapper {
+            background-color: var(--bg-card);
+            padding: 5px;
+            border-radius: 50px;
+            display: flex;
+            margin-bottom: 25px;
+        }
+
+        .toggle-option {
+            flex: 1;
+            text-align: center;
+            padding: 10px;
+            border-radius: 50px;
+            cursor: pointer;
+            color: var(--text-muted);
+            font-weight: 500;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+        }
+
+        .toggle-option.active {
+            background-color: var(--primary);
+            color: #000;
+            font-weight: 700;
+        }
+
+        /* --- FORM ELEMENTS --- */
+        .form-group { margin-bottom: 18px; }
+        
+        /* Utility class to flip between Login/Signup views */
+        .hidden { display: none !important; }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .input-box {
+            background-color: var(--bg-card);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            padding: 0 15px;
+            border: 1px solid transparent;
+            transition: 0.2s;
+        }
+        .input-box:focus-within { border-color: var(--primary); }
+
+        .input-box input {
+            width: 100%;
+            background: transparent;
+            border: none;
+            padding: 14px 5px;
+            color: white;
+            font-size: 1rem;
+            outline: none;
+        }
+        
+        .input-box i { color: var(--text-muted); cursor: pointer; font-size: 1rem; }
+
+        /* --- ACTION BUTTONS --- */
+        .btn {
+            width: 100%;
+            border: none;
+            padding: 16px;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: opacity 0.2s;
+            color: #000;
+        }
+        .btn:hover { opacity: 0.9; }
+
+        .btn-red { background-color: var(--danger); color: white; }
+        .btn-green { background-color: var(--primary); color: black; }
+
+        /* --- FOOTER LINKS --- */
+        .bottom-text {
+            text-align: center;
+            margin-top: 25px;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+        .bottom-text span { color: white; text-decoration: none; font-weight: bold; cursor: pointer; }
+        .bottom-text span:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+
+    <div class="panel-container">
+        <div class="brand"><i class="fa-solid fa-graduation-cap"></i> EduBook</div>
+
+        <div id="view-login">
+            <h1>Let's sign you in</h1>
+            <p class="subtitle">Welcome back to your learning space.</p>
+
+            <div class="toggle-wrapper">
+                <div class="toggle-option active" id="l-tab-student" onclick="setRole('student')">Student</div>
+                <div class="toggle-option" id="l-tab-teacher" onclick="setRole('teacher')">Teacher</div>
+                <div class="toggle-option" id="l-tab-admin" onclick="setRole('admin')">Admin</div>
+            </div>
+
+            <div class="form-group">
+                <label>Email or Username</label>
+                <div class="input-box">
+                    <input type="email" id="login-email" placeholder="user@example.com">
+                    <i class="fa-solid fa-envelope"></i>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Password</label>
+                <div class="input-box">
+                    <input type="password" id="login-pass" placeholder="••••••••">
+                    <i class="fa-regular fa-eye" onclick="togglePass('login-pass', this)"></i>
+                </div>
+            </div>
+
+            <button class="btn btn-red" id="loginBtn">Log In</button>
+
+            <p class="bottom-text">
+                Don't have an account? <span onclick="switchView('signup')">Create an account</span>
+            </p>
+        </div>
+
+        <div id="view-signup" class="hidden">
+            <h1>Create Account</h1>
+            <p class="subtitle">Sign up to get started with your learning journey.</p>
+
+            <div class="toggle-wrapper">
+                <div class="toggle-option active" id="s-tab-student" onclick="setRole('student')">Student</div>
+                <div class="toggle-option" id="s-tab-teacher" onclick="setRole('teacher')">Teacher</div>
+                <div class="toggle-option" id="s-tab-admin" onclick="setRole('admin')">Admin</div>
+            </div>
+
+            <div class="form-group">
+                <label>Full Name</label>
+                <div class="input-box">
+                    <input type="text" id="signup-name" placeholder="Enter your full name">
+                    <i class="fa-solid fa-user"></i>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Email Address</label>
+                <div class="input-box">
+                    <input type="email" id="signup-email" placeholder="user@example.com">
+                    <i class="fa-solid fa-envelope"></i>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Password</label>
+                <div class="input-box">
+                    <input type="password" id="signup-pass" placeholder="••••••••">
+                    <i class="fa-regular fa-eye" onclick="togglePass('signup-pass', this)"></i>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Confirm Password</label>
+                <div class="input-box">
+                    <input type="password" id="signup-confirm" placeholder="••••••••">
+                    <i class="fa-regular fa-eye" onclick="togglePass('signup-confirm', this)"></i>
+                </div>
+            </div>
+
+            <button class="btn btn-green" id="signupBtn">Create Account</button>
+
+            <p class="bottom-text">
+                Already have an account? <span onclick="switchView('login')">Log In</span>
+            </p>
+        </div>
+
+    </div>
+
+    <script type="module" src="index.js"></script>
+    
+    <script>
+        // Global state to track selected role (Student is default)
+        window.currentRole = 'student'; 
+
+        // Toggle between Login and Signup divs
+        window.switchView = function(view) {
+            const login = document.getElementById('view-login');
+            const signup = document.getElementById('view-signup');
+            if(view === 'signup') {
+                login.classList.add('hidden');
+                signup.classList.remove('hidden');
+            } else {
+                signup.classList.add('hidden');
+                login.classList.remove('hidden');
+            }
+        }
+
+        // Handle Role Tabs Visuals & State
+        window.setRole = function(role) {
+            window.currentRole = role;
+            // Clear active class from all tabs
+            document.querySelectorAll('.toggle-option').forEach(el => el.classList.remove('active'));
+            
+            // Add active class to the specific clicked tabs (Login and Signup)
+            const loginTab = document.getElementById(`l-tab-${role}`);
+            const signupTab = document.getElementById(`s-tab-${role}`);
+            if(loginTab) loginTab.classList.add('active');
+            if(signupTab) signupTab.classList.add('active');
+        }
+
+        // Show/Hide Password Toggle
+        window.togglePass = function(id, icon) {
+            const input = document.getElementById(id);
+            if(input.type === 'password') {
+                input.type = 'text';
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+            }
+        }
+    </script>
+</body>
+</html>

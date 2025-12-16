@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduBook - Student Portal</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* --- THEME VARIABLES --- */
+        /* Defines colors for Dark Mode (Default) */
+        :root {
+            --bg-body: #050b07;
+            --bg-sidebar: #020503;
+            --bg-card: #0f1a13;
+            --bg-input: #1a2c20;
+            --primary: #00e676; /* Neon Green brand color */
+            --primary-dim: rgba(0, 230, 118, 0.1);
+            --text-main: #ffffff;
+            --text-muted: #8899a6;
+            --border-color: #1f2f25;
+            --danger: #ff4d4d;
+        }
+
+        /* LIGHT MODE OVERRIDES */
+        body.light-mode {
+            --bg-body: #f0f2f5;
+            --bg-sidebar: #ffffff;
+            --bg-card: #ffffff;
+            --bg-input: #e4e6eb;
+            --text-main: #050505;
+            --text-muted: #65676b;
+            --border-color: #ddd;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            height: 100vh;
+            display: flex;
+            overflow: hidden; /* Prevents double scrollbars */
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        /* --- AUTHENTICATION SCREEN --- */
+        #auth-section {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--bg-body); z-index: 2000;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+        }
+        .auth-card {
+            background: var(--bg-card); padding: 40px; border-radius: 20px;
+            width: 100%; max-width: 400px; text-align: center; border: 1px solid var(--border-color);
+        }
+        .auth-input {
+            width: 100%; padding: 14px; background: var(--bg-body); border: 1px solid #333;
+            color: var(--text-main); border-radius: 8px; margin-bottom: 15px; outline: none;
+        }
+
+        /* --- SIDEBAR NAVIGATION --- */
+        .sidebar {
+            width: 260px; background: var(--bg-sidebar); height: 100%;
+            border-right: 1px solid var(--border-color); display: flex; flex-direction: column;
+            padding: 25px 20px; flex-shrink: 0;
+        }
+        .brand { 
+            font-size: 1.6rem; font-weight: 800; color: var(--primary); 
+            margin-bottom: 40px; display: flex; align-items: center; gap: 10px; 
+        }
+        .nav-item {
+            padding: 14px 16px; margin-bottom: 10px; border-radius: 12px;
+            cursor: pointer; color: var(--text-muted); display: flex; align-items: center; gap: 14px;
+            transition: all 0.2s; font-size: 0.95rem; font-weight: 500;
+        }
+        .nav-item:hover, .nav-item.active { background: var(--primary-dim); color: var(--primary); }
+        .nav-logout { 
+            color: var(--danger); margin-top: auto; cursor: pointer; transition: 0.2s; 
+            padding: 14px 16px; display: flex; align-items: center; gap: 14px; font-weight: 600; border-radius: 12px;
+        }
+        .nav-logout:hover { background: rgba(255, 77, 77, 0.15); }
+
+        /* --- MAIN CONTENT AREA --- */
+        .main-wrapper { flex: 1; display: flex; flex-direction: column; height: 100%; position: relative; }
+        .top-header {
+            display: flex; justify-content: space-between; align-items: center; padding: 20px 40px;
+            background: var(--bg-body); border-bottom: 1px solid var(--border-color);
+        }
+        .icon-btn { 
+            background: var(--bg-card); border: 1px solid var(--border-color); width: 40px; height: 40px; border-radius: 50%; 
+            display: flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.2s; color: var(--text-main);
+        }
+        .icon-btn:hover { background: var(--bg-input); }
+        .content-scroll { flex: 1; overflow-y: auto; padding: 30px 40px; }
+        .hidden { display: none !important; }
+
+        /* --- COMPONENT STYLES --- */
+        .btn-primary {
+            background: var(--primary); color: #000; border: none; padding: 10px 20px;
+            border-radius: 8px; font-weight: bold; cursor: pointer; transition: 0.2s;
+        }
+        .btn-primary:hover { transform: scale(1.02); }
+        .btn-clear {
+            background: transparent; border: 1px solid var(--danger); color: var(--danger);
+            padding: 6px 12px; border-radius: 6px; font-size: 0.85rem; cursor: pointer; transition: 0.2s;
+        }
+        .btn-clear:hover { background: rgba(255, 77, 77, 0.1); }
+        
+        /* Smooth fade-in for view switching */
+        .view-section { animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Toggle Switch (Checkbox hack) */
+        .switch { position: relative; display: inline-block; width: 50px; height: 26px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #333; transition: .4s; border-radius: 34px;
+        }
+        .slider:before {
+            position: absolute; content: ""; height: 20px; width: 20px; left: 3px; bottom: 3px;
+            background-color: white; transition: .4s; border-radius: 50%;
+        }
+        input:checked + .slider { background-color: var(--primary); }
+        input:checked + .slider:before { transform: translateX(24px); }
+
+        /* --- DASHBOARD ELEMENTS --- */
+        .search-header { background: var(--bg-card); border: 1px solid var(--border-color); padding: 15px; border-radius: 12px; display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+        .teachers-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+        .t-card-lg { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 15px; }
+        .t-head { display: flex; gap: 15px; align-items: center; }
+        .t-img { width: 60px; height: 60px; border-radius: 12px; object-fit: cover; background: #333; }
+        .t-actions { display: flex; gap: 10px; margin-top: auto; }
+        .btn-view { flex: 1; background: transparent; border: 1px solid var(--border-color); color: var(--text-main); padding: 10px; border-radius: 8px; cursor: pointer; }
+        .btn-book { flex: 1; background: var(--primary); border: none; color: black; padding: 10px; border-radius: 8px; font-weight: bold; cursor: pointer; }
+
+        /* --- BOOKING WIZARD --- */
+        .booking-container { max-width: 480px; margin: 0 auto; position: relative; }
+        .booking-header { display: flex; align-items: center; margin-bottom: 20px; gap: 15px; }
+        .back-circle { width: 35px; height: 35px; border-radius: 50%; background: var(--bg-card); border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text-main); }
+        
+        .teacher-preview { background: var(--bg-card); padding: 20px; border-radius: 16px; display: flex; align-items: center; justify-content: space-between; border: 1px solid var(--border-color); margin-bottom: 30px; }
+        
+        /* Calendar Styles */
+        .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; text-align: center; margin-bottom: 30px; }
+        .cal-date { height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 50%; cursor: pointer; color: var(--text-muted); font-size: 0.9rem; transition: 0.2s; }
+        .cal-date:hover { background: var(--bg-input); }
+        .cal-date.active { background: var(--primary); color: black; font-weight: bold; box-shadow: 0 0 10px var(--primary-dim); }
+        
+        /* Time Slot Styles */
+        .time-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
+        .time-chip { background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-main); padding: 12px; border-radius: 8px; text-align: center; cursor: pointer; font-size: 0.85rem; transition: 0.2s; }
+        .time-chip:hover { border-color: var(--primary); }
+        .time-chip.active { background: var(--primary); color: black; border-color: var(--primary); font-weight: bold; }
+        
+        .booking-summary { background: var(--bg-card); padding: 15px; border-radius: 12px; margin-top: 20px; border: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; }
+
+        /* --- CHAT INTERFACE --- */
+        .chat-layout { display: flex; flex-direction: column; height: 100%; max-width: 600px; margin: 0 auto; position: relative; }
+        .chat-header { background: var(--bg-card); padding: 15px 20px; border-radius: 16px; display: flex; align-items: center; gap: 15px; border: 1px solid var(--border-color); margin-bottom: 15px; }
+        .chat-messages { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 15px; scrollbar-width: none; }
+        .msg-bubble { max-width: 75%; padding: 12px 16px; font-size: 0.95rem; line-height: 1.4; border-radius: 16px; }
+        .msg-in { background: var(--bg-card); color: var(--text-main); align-self: flex-start; border-bottom-left-radius: 2px; border: 1px solid var(--border-color); }
+        .msg-out { background: var(--primary); color: black; align-self: flex-end; border-bottom-right-radius: 2px; font-weight: 600; }
+        .chat-input-bar { margin-top: 15px; background: var(--bg-card); padding: 10px; border-radius: 30px; border: 1px solid var(--border-color); display: flex; align-items: center; gap: 10px; }
+        .chat-input { flex: 1; background: transparent; border: none; outline: none; color: var(--text-main); padding: 5px 10px; }
+
+        /* --- LISTS & CARDS (History, Saved, Messages) --- */
+        .history-card, .saved-teacher-card, .message-card { background: var(--bg-card); border: 1px solid var(--border-color); padding: 20px; border-radius: 16px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 15px; }
+        .status-badge { padding: 5px 10px; border-radius: 6px; font-size: 0.8rem; font-weight: bold; }
+        .status-approved { background: rgba(0, 230, 118, 0.15); color: var(--primary); }
+        .status-pending { background: rgba(255, 159, 67, 0.15); color: #ff9f43; }
+        .st-info, .msg-info { display: flex; align-items: center; gap: 15px; }
+        .st-img, .msg-img { width: 55px; height: 55px; border-radius: 50%; object-fit: cover; }
+        .st-btns { display: flex; gap: 10px; }
+        .btn-outline { background: transparent; border: 1px solid var(--border-color); color: var(--text-main); padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+        .btn-fill { background: var(--primary); color: black; border: none; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+        
+        /* Action Buttons (Chat, Delete) */
+        .msg-btn, .del-btn { 
+            width: 45px; height: 45px; border-radius: 50%; background: var(--bg-input); 
+            display:flex; align-items:center; justify-content:center;
+            border: 1px solid var(--border-color); cursor: pointer; transition: 0.2s;
+        }
+        .msg-btn { color: var(--primary); }
+        .msg-btn:hover { background: var(--primary); color: black; }
+        .del-btn { color: var(--danger); margin-left: 10px; }
+        .del-btn:hover { background: var(--danger); color: white; }
+
+        /* --- PROFILE SECTION --- */
+        .profile-container { max-width: 500px; margin: 0 auto; text-align: center; padding-bottom: 30px; }
+        .profile-avatar-wrap { width: 110px; height: 110px; border-radius: 50%; border: 3px solid var(--border-color); margin: 0 auto 15px; position: relative; padding: 4px; }
+        .profile-avatar { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+        .edit-badge { position: absolute; bottom: 5px; right: 5px; background: var(--primary); color: black; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 3px solid var(--bg-body); cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.5); }
+        .stats-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; margin: 30px 0; }
+        .stat-card { background: var(--bg-card); padding: 18px; border-radius: 16px; text-align: left; border: 1px solid var(--border-color); }
+        .stat-icon { color: var(--primary); font-size: 0.9rem; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+        .stat-val { font-size: 1.6rem; font-weight: 800; color: var(--text-main); margin-top: 2px; }
+        
+        /* Profile Menu Items */
+        .menu-item { background: var(--bg-card); padding: 16px; border-radius: 14px; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; transition: 0.2s; border: 1px solid var(--border-color); }
+        .menu-item:hover { border-color: var(--primary); transform: translateY(-2px); }
+        .menu-icon-box { width: 38px; height: 38px; background: var(--bg-input); border-radius: 10px; display: flex; align-items: center; justify-content: center; color: var(--text-muted); }
+        
+        .pref-group { background: var(--bg-card); border-radius: 16px; padding: 5px 20px; border: 1px solid var(--border-color); margin-bottom: 25px; }
+        .pref-item { display: flex; justify-content: space-between; align-items: center; padding: 20px 0; border-bottom: 1px solid var(--border-color); }
+        .pref-item:last-child { border-bottom: none; }
+        
+        /* Progress Bar Styles */
+        .subject-row { margin-bottom: 20px; }
+        .sub-header { display: flex; justify-content: space-between; margin-bottom: 8px; font-weight: 600; font-size: 0.95rem; }
+        .progress-track { width: 100%; height: 8px; background: #1a2c20; border-radius: 10px; overflow: hidden; }
+        .progress-fill { height: 100%; background: var(--primary); border-radius: 10px; }
+        
+        /* Forms */
+        .edit-form-container { max-width: 450px; margin: 0 auto; text-align: left; }
+        .edit-label { display: block; color: var(--text-main); margin-bottom: 8px; font-weight: 600; font-size: 0.9rem; }
+        .edit-input { width: 100%; padding: 14px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-main); border-radius: 12px; margin-bottom: 20px; outline: none; font-size: 1rem; }
+        .edit-input:focus { border-color: var(--primary); }
+    </style>
+</head>
+<body>
+
+    <div id="auth-section"></div>
+    
+    <div id="dashboard-section" class="hidden" style="width:100%; height:100%; display:flex;">
+        
+        <div class="sidebar">
+            <div class="brand"><i class="fa-solid fa-graduation-cap"></i> EduBook</div>
+            <div class="nav-item active" onclick="switchView('home', this)"><i class="fa-solid fa-house"></i> Home</div>
+            <div class="nav-item" onclick="switchView('search', this)"><i class="fa-solid fa-magnifying-glass"></i> Search Teacher</div>
+            <div class="nav-item" onclick="openMessagesView(this)"><i class="fa-solid fa-comment-dots"></i> View Messages</div>
+            <div class="nav-item" onclick="switchView('history', this)"><i class="fa-solid fa-calendar-check"></i> Booking Appointment</div>
+            <div class="nav-logout" onclick="logout()"><i class="fa-solid fa-right-from-bracket"></i> Logout</div>
+        </div>
+
+        <div class="main-wrapper">
+            <div class="top-header">
+                <div><p style="color:var(--text-muted);font-size:0.9rem;margin-bottom:2px;">Welcome back</p><h2 style="margin:0;" id="user-name-display">Student</h2></div>
+                <div style="display:flex; gap:15px;"><div class="icon-btn" onclick="openProfile()"><i class="fa-regular fa-user"></i></div></div>
+            </div>
+
+            <div class="content-scroll">
+                
+                <div id="view-home" class="view-section">
+                    <div style="background:linear-gradient(135deg,#0a2e1b 0%,#050b07 100%);border-radius:20px;padding:40px;border:1px solid var(--border-color);margin-bottom:30px;">
+                        <span style="background:rgba(0,230,118,0.2);color:var(--primary);font-size:0.75rem;font-weight:bold;padding:4px 8px;border-radius:4px;">NEW TUTORS AVAILABLE</span>
+                        <h1 style="font-size:2.5rem;margin:15px 0;">Find your <span style="color:var(--primary)">perfect tutor</span></h1>
+                        <button onclick="switchView('search', document.querySelectorAll('.nav-item')[1])" class="btn-primary">Book a Session <i class="fa-solid fa-arrow-right"></i></button>
+                    </div>
+                    <h3 style="margin-bottom:20px;">Upcoming Classes</h3>
+                    <div id="dashboard-upcoming">Loading...</div>
+                </div>
+
+                <div id="view-search" class="view-section hidden">
+                    <div class="search-header">
+                        <i class="fa-solid fa-magnifying-glass" style="color:var(--text-muted)"></i>
+                        <input type="text" id="search-input" placeholder="Search teacher..." style="background:transparent;border:none;outline:none;color:var(--text-main);width:100%;" onkeyup="filterTeachers()">
+                    </div>
+                    <div id="teachers-grid" class="teachers-list"></div>
+                </div>
+
+                <div id="view-messages" class="view-section hidden">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+                        <h2 style="margin:0;">Your Messages</h2>
+                        <button class="btn-clear" onclick="clearAllMessages()"><i class="fa-solid fa-trash-can"></i> Clear All</button>
+                    </div>
+                    <div id="messages-list"></div>
+                </div>
+
+                <div id="view-booking" class="view-section hidden">
+                    <div class="booking-container">
+                        <div class="booking-header">
+                            <div class="back-circle" onclick="switchView('search')"><i class="fa-solid fa-arrow-left"></i></div>
+                            <h2 style="margin:0; font-size:1.4rem;">Book Appointment</h2>
+                        </div>
+                        <div class="teacher-preview">
+                            <div><h3 id="book-t-name">Name</h3><span id="book-t-dept" style="color:var(--primary);font-size:0.9rem;">Dept</span></div>
+                            <div id="book-t-img" style="width:50px;height:50px;background:#333;border-radius:50%;"></div>
+                        </div>
+                        <div class="cal-grid">
+                            <div class="cal-date">S</div><div class="cal-date">M</div><div class="cal-date">T</div><div class="cal-date">W</div><div class="cal-date">T</div><div class="cal-date">F</div><div class="cal-date">S</div>
+                            <div class="cal-date" onclick="selectDate(this, '1')">1</div><div class="cal-date" onclick="selectDate(this, '2')">2</div><div class="cal-date" onclick="selectDate(this, '3')">3</div>
+                            <div class="cal-date" onclick="selectDate(this, '4')">4</div><div class="cal-date" onclick="selectDate(this, '5')">5</div><div class="cal-date" onclick="selectDate(this, '6')">6</div>
+                            <div class="cal-date" onclick="selectDate(this, '7')">7</div><div class="cal-date" onclick="selectDate(this, '8')">8</div><div class="cal-date" onclick="selectDate(this, '9')">9</div>
+                            <div class="cal-date" onclick="selectDate(this, '10')">10</div><div class="cal-date" onclick="selectDate(this, '11')">11</div><div class="cal-date" onclick="selectDate(this, '12')">12</div>
+                            <div class="cal-date" onclick="selectDate(this, '13')">13</div><div class="cal-date" onclick="selectDate(this, '14')">14</div><div class="cal-date" onclick="selectDate(this, '15')">15</div>
+                            <div class="cal-date" onclick="selectDate(this, '16')">16</div><div class="cal-date" onclick="selectDate(this, '17')">17</div><div class="cal-date" onclick="selectDate(this, '18')">18</div>
+                            <div class="cal-date" onclick="selectDate(this, '19')">19</div><div class="cal-date" onclick="selectDate(this, '20')">20</div><div class="cal-date" onclick="selectDate(this, '21')">21</div>
+                            <div class="cal-date" onclick="selectDate(this, '22')">22</div><div class="cal-date" onclick="selectDate(this, '23')">23</div><div class="cal-date active" onclick="selectDate(this, '24')">24</div>
+                            <div class="cal-date" onclick="selectDate(this, '25')">25</div><div class="cal-date" onclick="selectDate(this, '26')">26</div><div class="cal-date" onclick="selectDate(this, '27')">27</div>
+                            <div class="cal-date" onclick="selectDate(this, '28')">28</div><div class="cal-date" onclick="selectDate(this, '29')">29</div><div class="cal-date" onclick="selectDate(this, '30')">30</div>
+                            <div class="cal-date" onclick="selectDate(this, '31')">31</div>
+                        </div>
+                        <div class="time-grid">
+                            <div class="time-chip" onclick="selectTime(this, '09:00 AM')">09:00 AM</div><div class="time-chip active" onclick="selectTime(this, '09:30 AM')">09:30 AM</div>
+                            <div class="time-chip" onclick="selectTime(this, '10:00 AM')">10:00 AM</div><div class="time-chip" onclick="selectTime(this, '10:30 AM')">10:30 AM</div>
+                            <div class="time-chip" onclick="selectTime(this, '11:00 AM')">11:00 AM</div><div class="time-chip" onclick="selectTime(this, '11:30 AM')">11:30 AM</div>
+                            <div class="time-chip" onclick="selectTime(this, '01:00 PM')">01:00 PM</div><div class="time-chip" onclick="selectTime(this, '01:30 PM')">01:30 PM</div>
+                            <div class="time-chip" onclick="selectTime(this, '02:00 PM')">02:00 PM</div><div class="time-chip" onclick="selectTime(this, '02:30 PM')">02:30 PM</div>
+                            <div class="time-chip" onclick="selectTime(this, '03:00 PM')">03:00 PM</div><div class="time-chip" onclick="selectTime(this, '03:30 PM')">03:30 PM</div>
+                            <div class="time-chip" onclick="selectTime(this, '04:00 PM')">04:00 PM</div><div class="time-chip" onclick="selectTime(this, '04:30 PM')">04:30 PM</div>
+                            <div class="time-chip" onclick="selectTime(this, '05:00 PM')">05:00 PM</div>
+                        </div>
+                        <div class="booking-summary">
+                            <div><div style="font-size:0.75rem;color:var(--text-muted);">SUMMARY</div><div style="font-weight:bold;margin-top:5px;">Oct <span id="sum-date">24</span> • <span id="sum-time">09:30 AM</span></div></div>
+                            <div style="text-align:right;"><div style="font-size:0.75rem;color:var(--text-muted);">DURATION</div><div style="font-weight:bold;margin-top:5px;">30 Mins</div></div>
+                        </div>
+                        <button onclick="confirmBooking()" class="btn-primary" style="width:100%;margin-top:20px;">Confirm Booking</button>
+                    </div>
+                </div>
+
+                <div id="view-history" class="view-section hidden">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+                        <h2 style="margin:0;">Booking Appointment</h2>
+                        <button class="btn-clear" onclick="clearAllHistory()"><i class="fa-solid fa-trash-can"></i> Clear All</button>
+                    </div>
+                    <div id="history-list">Loading...</div>
+                </div>
+
+                <div id="view-chat" class="view-section hidden">
+                    <div class="chat-layout">
+                        <div class="chat-header">
+                            <button onclick="goBackFromChat()" style="background:none;border:none;color:var(--text-main);font-size:1.2rem;cursor:pointer;"><i class="fa-solid fa-arrow-left"></i></button>
+                            <div id="chat-t-avatar" style="width:45px;height:45px;background:#333;border-radius:50%;"></div>
+                            <div style="flex:1;"><h3 id="chat-t-name" style="font-size:1rem;margin:0;">Teacher</h3><span style="font-size:0.8rem;color:var(--primary);">Online</span></div>
+                        </div>
+                        <div class="chat-messages" id="chat-box"></div>
+                        <div class="chat-input-bar">
+                            <input type="text" id="chat-input" class="chat-input" placeholder="Type message...">
+                            <button onclick="sendMessage()" style="width:40px;height:40px;border-radius:50%;background:var(--primary);border:none;"><i class="fa-solid fa-paper-plane"></i></button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="view-profile" class="view-section hidden">
+                    <div class="profile-container">
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+                            <h2 style="margin:0;">Profile</h2><i class="fa-solid fa-gear" style="color:var(--text-muted);"></i>
+                        </div>
+                        <div class="profile-avatar-wrap">
+                            <img src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png" class="profile-avatar">
+                            <div class="edit-badge" onclick="openEditProfile()"><i class="fa-solid fa-pencil" style="font-size:0.9rem;"></i></div>
+                        </div>
+                        <h2 style="margin:0;font-size:1.5rem;" id="profile-name">Student Name</h2>
+                        <div style="color:var(--primary);margin:5px 0;font-size:0.95rem;"><span id="profile-grade">Grade 11</span> • <span id="profile-stream">Science Stream</span></div>
+                        <div style="color:var(--text-muted);font-size:0.9rem;" id="profile-school">Lincoln High School</div>
+                        <div class="stats-row">
+                            <div class="stat-card"><div class="stat-icon"><i class="fa-solid fa-graduation-cap"></i> GPA</div><div class="stat-val stat-green">3.8</div></div>
+                            <div class="stat-card"><div class="stat-icon"><i class="fa-solid fa-book"></i> Classes</div><div class="stat-val stat-green">6</div></div>
+                            <div class="stat-card"><div class="stat-icon"><i class="fa-solid fa-check-circle"></i> Attend.</div><div class="stat-val stat-green">98%</div></div>
+                        </div>
+                        <div class="profile-menu-section">
+                            <div class="menu-title">Account</div>
+                            <div class="menu-item" onclick="openEditProfile()">
+                                <div class="menu-left"><div class="menu-icon-box"><i class="fa-solid fa-pencil"></i></div><div class="menu-text">Edit Profile</div></div><i class="fa-solid fa-chevron-right"></i>
+                            </div>
+                            <div class="menu-item" onclick="openPreferences()">
+                                <div class="menu-left"><div class="menu-icon-box"><i class="fa-solid fa-sliders"></i></div><div class="menu-text">Preferences</div></div><i class="fa-solid fa-chevron-right"></i>
+                            </div>
+                        </div>
+                        <div class="profile-menu-section">
+                            <div class="menu-title">Academic</div>
+                            <div class="menu-item" onclick="switchView('history', document.querySelectorAll('.nav-item')[4])">
+                                <div class="menu-left"><div class="menu-icon-box"><i class="fa-regular fa-calendar"></i></div><div class="menu-text">Past Appointments</div></div><i class="fa-solid fa-chevron-right"></i>
+                            </div>
+                            <div class="menu-item" onclick="openAcademicProgress()">
+                                <div class="menu-left"><div class="menu-icon-box"><i class="fa-solid fa-chart-line"></i></div><div class="menu-text">Academic Progress</div></div><i class="fa-solid fa-chevron-right"></i>
+                            </div>
+                            <div class="menu-item" onclick="openSavedTeachers()">
+                                <div class="menu-left"><div class="menu-icon-box"><i class="fa-regular fa-heart"></i></div><div class="menu-text">Saved Teachers</div></div><i class="fa-solid fa-chevron-right"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="view-edit-profile" class="view-section hidden">
+                    <div class="profile-container">
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:30px;">
+                            <i class="fa-solid fa-arrow-left" style="font-size:1.2rem;cursor:pointer;" onclick="openProfile()"></i>
+                            <h2 style="margin:0;">Edit Profile</h2><div style="width:20px;"></div>
+                        </div>
+                        <div class="edit-form-container">
+                            <label class="edit-label">Student Name</label><input type="text" id="edit-name" class="edit-input">
+                            <label class="edit-label">Grade</label><input type="text" id="edit-grade" class="edit-input">
+                            <label class="edit-label">School</label><input type="text" id="edit-school" class="edit-input">
+                            <label class="edit-label">Stream</label><input type="text" id="edit-stream" class="edit-input">
+                            <button class="btn-primary" style="width:100%;" onclick="saveProfileChanges()">Save Changes</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="view-preferences" class="view-section hidden">
+                    <div class="profile-container">
+                        <div style="display:flex;align-items:center;gap:20px;margin-bottom:30px;">
+                            <i class="fa-solid fa-arrow-left" style="font-size:1.2rem;cursor:pointer;" onclick="openProfile()"></i><h2 style="margin:0;">Preferences</h2>
+                        </div>
+                        <div class="pref-group">
+                            <div class="pref-item"><div class="pref-text"><h4>Push Notifications</h4></div><label class="switch"><input type="checkbox" checked><span class="slider"></span></label></div>
+                            <div class="pref-item"><div class="pref-text"><h4>Email Updates</h4></div><label class="switch"><input type="checkbox"><span class="slider"></span></label></div>
+                        </div>
+                        <h4 style="text-align:left;margin:0 0 10px 10px;color:var(--text-muted);font-size:0.9rem;">APPEARANCE</h4>
+                        <div class="pref-group">
+                            <div class="pref-item"><div class="pref-text"><h4>Dark Mode</h4></div><label class="switch"><input type="checkbox" id="dark-mode-toggle" onchange="toggleDarkMode()"><span class="slider"></span></label></div>
+                        </div>
+                        <button class="btn-primary" style="width:100%;margin-top:20px;" onclick="openProfile()">Save Changes</button>
+                    </div>
+                </div>
+
+                <div id="view-saved-teachers" class="view-section hidden">
+                    <div class="profile-container">
+                        <div style="display:flex;align-items:center;gap:20px;margin-bottom:20px;">
+                            <i class="fa-solid fa-arrow-left" style="font-size:1.2rem;cursor:pointer;" onclick="openProfile()"></i><h2 style="margin:0;">Saved Teachers</h2>
+                        </div>
+                        <div id="saved-teachers-list"></div>
+                    </div>
+                </div>
+
+                <div id="view-academic-progress" class="view-section hidden">
+                    <div class="profile-container">
+                        <div style="display:flex;align-items:center;gap:20px;margin-bottom:30px;">
+                            <i class="fa-solid fa-arrow-left" style="font-size:1.2rem;cursor:pointer;" onclick="openProfile()"></i><h2 style="margin:0;">Academic Progress</h2>
+                        </div>
+                        <div class="stats-row" style="margin-top:0;">
+                            <div class="stat-card"><div class="stat-icon">GPA</div><div class="stat-val stat-green">3.8</div></div>
+                            <div class="stat-card"><div class="stat-icon">Rank</div><div class="stat-val stat-green">Top 5%</div></div>
+                            <div class="stat-card"><div class="stat-icon">Credits</div><div class="stat-val stat-green">24</div></div>
+                        </div>
+                        <h3 style="text-align:left;margin-bottom:20px;">Subject Performance</h3>
+                        <div style="background:var(--bg-card);padding:20px;border-radius:16px;border:1px solid var(--border-color);">
+                            <div class="subject-row"><div class="sub-header"><span>Mathematics</span><span style="color:var(--primary);">A (92%)</span></div><div class="progress-track"><div class="progress-fill" style="width:92%;"></div></div></div>
+                            <div class="subject-row"><div class="sub-header"><span>Physics</span><span style="color:var(--primary);">B+ (88%)</span></div><div class="progress-track"><div class="progress-fill" style="width:88%;"></div></div></div>
+                            <div class="subject-row"><div class="sub-header"><span>Chemistry</span><span style="color:var(--primary);">A- (90%)</span></div><div class="progress-track"><div class="progress-fill" style="width:90%;"></div></div></div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+    <script type="module" src="student.js"></script>
+</body>
+</html>

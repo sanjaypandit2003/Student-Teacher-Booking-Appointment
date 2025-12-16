@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduBook - Admin Dashboard</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* * COLOR PALETTE & THEME
+         * specific dark mode shades for background and cards.
+         * --primary is the main accent green.
+         */
+        :root {
+            --bg-body: #050b07;       
+            --bg-sidebar: #020503;    
+            --bg-card: #0f1a13;       
+            --primary: #4cf137;       
+            --text-main: #ffffff;
+            --text-muted: #84968d;
+            
+            /* Specific colors for the edit/profile overlays */
+            --edit-bg: #0a140f;           
+            --edit-input: #15201b;        
+            --edit-btn-green: #00e676;    
+            --edit-btn-red: #ff4d4d;      
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            height: 100vh;
+            display: flex; /* Flex layout: Sidebar | Main Content */
+            overflow: hidden;
+        }
+
+        /* --- LEFT SIDEBAR NAVIGATION --- */
+        .sidebar {
+            width: 260px; 
+            background-color: var(--bg-sidebar); 
+            display: flex; 
+            flex-direction: column; 
+            padding: 30px 20px; 
+            border-right: 1px solid #1a2a20; 
+            z-index: 50; 
+            height: 100vh;
+        }
+        .brand { font-size: 1.5rem; font-weight: 700; color: white; display: flex; align-items: center; gap: 10px; margin-bottom: 40px; }
+        .brand i { color: var(--primary); }
+        
+        .nav-links { list-style: none; display: flex; flex-direction: column; gap: 10px; flex-grow: 1; }
+        
+        /* Navigation items styling */
+        .nav-item { padding: 15px 20px; border-radius: 12px; color: var(--text-muted); cursor: pointer; transition: 0.3s; display: flex; align-items: center; gap: 15px; font-weight: 500; }
+        .nav-item:hover { background: rgba(255,255,255,0.05); color: white; }
+        .nav-item.active { background: #1a2a20; color: var(--primary); font-weight: 700; border: 1px solid #1f2f25; }
+        .nav-item i { width: 20px; text-align: center; }
+
+        /* Special CTA button in sidebar */
+        .sidebar-action-btn {
+            background: var(--primary); color: black; padding: 14px 20px; border-radius: 12px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 15px; margin: 10px 0; transition: 0.2s; box-shadow: 0 4px 15px rgba(76, 241, 55, 0.2);
+        }
+        .sidebar-action-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(76, 241, 55, 0.3); }
+        .sidebar-action-btn i { width: 20px; text-align: center; font-size: 1.1rem; }
+        
+        .logout-container { margin-top: auto; border-top: 1px solid #1a2a20; padding-top: 15px; }
+        .logout-btn { color: #ff4d4d; width: 100%; justify-content: flex-start; cursor: pointer; padding: 10px 20px; display: flex; gap: 10px; font-weight: 600; }
+        .logout-btn:hover { background: rgba(255, 77, 77, 0.1); border-radius: 12px; }
+
+        /* --- MAIN CONTENT AREA --- */
+        .main-content { flex: 1; padding: 30px 40px; overflow-y: auto; position: relative; }
+        
+        /* Tab switching logic: only show active section */
+        .content-section { display: none; }
+        .content-section.active { display: block; }
+        
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        .header h2 { font-size: 1.8rem; font-weight: 700; }
+        
+        /* Top right profile pill */
+        .header-profile-btn {
+            display: flex; align-items: center; gap: 12px; cursor: pointer;
+            background: #111a14; padding: 8px 15px 8px 8px; border-radius: 30px; border: 1px solid #1f2f25; transition: 0.2s;
+        }
+        .header-profile-btn:hover { border-color: var(--primary); background: #1a2a20; }
+        .h-avatar { width: 35px; height: 35px; border-radius: 50%; object-fit: cover; }
+        .h-text { font-size: 0.9rem; font-weight: 600; color: white; margin-right: 5px; }
+
+        /* --- TEACHER LIST ITEMS --- */
+        .list-container { display: flex; flex-direction: column; gap: 10px; }
+        .list-item { 
+            background: var(--bg-card); padding: 15px 20px; border-radius: 12px; display: flex; align-items: center; justify-content: space-between; border: 1px solid #1f2f25; cursor: pointer; transition: 0.2s;
+        }
+        .list-item:hover { border-color: var(--primary); background: #1a2a20; }
+        .item-info { display: flex; align-items: center; gap: 15px; }
+        .avatar { width: 45px; height: 45px; background: #222; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--primary); }
+        .avatar-img { width: 45px; height: 45px; border-radius: 50%; object-fit: cover; border: 2px solid var(--primary); }
+        .btn-edit-icon { width: 35px; height: 35px; border-radius: 50%; background: #222; color: #888; display: flex; align-items: center; justify-content: center; border: none; }
+
+        /* --- BOOKING REQUEST CARDS --- */
+        .req-header-tools { margin-bottom: 25px; }
+        .req-search-bar { background: #1a2a20; padding: 12px 20px; border-radius: 12px; display: flex; align-items: center; gap: 10px; color: #888; margin-bottom: 15px; border: 1px solid #23352b; }
+        
+        /* Filter tabs (Pending/Approved/Rejected) */
+        .req-tabs { display: flex; gap: 10px; }
+        .req-tab { padding: 8px 18px; border-radius: 20px; font-size: 0.85rem; font-weight: 600; cursor: pointer; border: 1px solid #333; color: #888; background: transparent; transition: 0.2s; }
+        .req-tab.active { background: var(--primary); color: black; border-color: var(--primary); }
+        
+        .requests-grid { display: flex; flex-direction: column; gap: 15px; }
+        .student-card { background: var(--bg-card); border: 1px solid #1f2f25; border-radius: 20px; padding: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.2); position: relative; }
+        
+        .st-header { display: flex; align-items: center; gap: 15px; margin-bottom: 15px; }
+        .st-avatar { width: 50px; height: 50px; background: #e3f2fd; color: #1565c0; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; font-weight: 700; flex-shrink: 0; }
+        .st-info h4 { color: white; font-size: 1.1rem; margin-bottom: 3px; font-weight: 700; }
+        .st-info p { color: var(--text-muted); font-size: 0.85rem; display: flex; align-items: center; gap: 5px; }
+        .st-badge { margin-left: auto; background: rgba(255, 193, 7, 0.15); color: #ffc107; padding: 5px 10px; border-radius: 6px; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.5px; }
+        
+        /* Grid inside the card for key-value details */
+        .st-details-box { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; background: #080f0a; padding: 12px 15px; border-radius: 10px; margin-bottom: 20px; }
+        .det-item label { display: block; font-size: 0.65rem; color: #666; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .det-item span { color: #ddd; font-weight: 600; font-size: 0.9rem; }
+        
+        .st-actions { display: flex; gap: 12px; }
+        .btn-act { flex: 1; padding: 12px; border-radius: 50px; font-weight: 600; cursor: pointer; transition: 0.2s; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 0.9rem; }
+        .btn-reject { background: transparent; border: 1px solid #444; color: #ccc; }
+        .btn-reject:hover { border-color: #ff4d4d; color: #ff4d4d; }
+        .btn-approve { background: var(--primary); border: none; color: black; }
+        .btn-approve:hover { transform: scale(1.02); box-shadow: 0 4px 15px rgba(76, 241, 55, 0.3); }
+
+        /* --- FULL SCREEN OVERLAYS (Edit/Add/Profile) --- */
+        /* These act like new pages but are just overlays on top of content */
+        .full-overlay { position: absolute; top: 0; left: 0; width: 100%; min-height: 100%; background-color: var(--edit-bg); z-index: 100; padding: 20px 30px; display: none; }
+        .full-overlay.active { display: block; animation: fadeIn 0.3s; }
+        
+        .edit-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+        .back-btn { background: none; border: none; color: white; font-size: 1.2rem; cursor: pointer; }
+        .edit-title { font-size: 1.5rem; font-weight: 700; color:white; flex-grow: 1; margin-left: 15px;}
+        .edit-action-btn { color: var(--primary); font-weight: 700; cursor: pointer; background: none; border: none; font-size: 1rem; }
+        
+        /* Common Form Styling */
+        .profile-wrapper { display: flex; flex-direction: column; align-items: center; margin-bottom: 30px; }
+        .profile-pic { width: 100px; height: 100px; background: #e0cda9; border-radius: 50%; position: relative; display: flex; align-items: flex-end; justify-content: center; }
+        .profile-pic img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+        .profile-pic.clickable { cursor: pointer; }
+        .camera-badge { position: absolute; bottom: 0; right: 0; background: var(--edit-btn-green); color: black; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 3px solid var(--edit-bg); font-size: 0.8rem; }
+        
+        .prof-name { font-size: 1.4rem; font-weight: 700; margin-top: 10px; color: white; }
+        .prof-id { color: var(--primary); font-size: 0.9rem; margin-top: 4px; }
+        
+        .form-wrap { max-width: 550px; margin: 0 auto; }
+        .f-label { display: block; color: #a0a0a0; font-size: 0.85rem; margin-bottom: 8px; margin-top: 20px; }
+        .f-group { background: var(--edit-input); border-radius: 10px; display: flex; align-items: center; padding: 0 15px; border: 1px solid transparent; }
+        .f-group:focus-within { border-color: var(--primary); }
+        .f-input { width: 100%; background: transparent; border: none; padding: 14px 0; color: white; font-size: 1rem; outline: none; }
+        .f-input:disabled { color: #666; cursor: not-allowed; }
+        .f-icon { color: #555; margin-left: auto; }
+        
+        .verified-badge { background: rgba(76, 241, 55, 0.1); color: var(--primary); padding: 4px 8px; border-radius: 4px; font-size: 0.7rem; font-weight: 700; margin-bottom: 5px; display: inline-block; float: none;}
+
+        /* Settings specific styles */
+        .settings-list { margin-top: 30px; }
+        .settings-header { color: #666; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; margin-bottom: 15px; letter-spacing: 1px; }
+        .setting-item { display: flex; justify-content: space-between; align-items: center; background: var(--edit-input); padding: 15px; border-radius: 12px; margin-bottom: 10px; cursor: pointer; transition: 0.2s; }
+        .setting-item:hover { background: #222; }
+        .setting-info { display: flex; align-items: center; gap: 15px; color: white; font-weight: 600; }
+        .setting-info i { width: 20px; text-align: center; color: var(--primary); }
+        .setting-action { color: #666; display: flex; align-items: center; gap: 10px; font-size: 0.9rem; }
+        
+        /* Toggle Switch */
+        .switch { position: relative; display: inline-block; width: 40px; height: 20px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #333; transition: .4s; border-radius: 34px; }
+        .slider:before { position: absolute; content: ""; height: 14px; width: 14px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .slider { background-color: var(--primary); }
+        input:checked + .slider:before { transform: translateX(20px); }
+
+        /* Action Buttons */
+        .btn-update { width: 100%; background: var(--edit-btn-green); color: black; border: none; padding: 16px; border-radius: 10px; font-weight: 700; font-size: 1rem; margin-top: 40px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; }
+        .btn-delete { width: 100%; background: transparent; color: var(--edit-btn-red); border: 1px solid #3a1c1c; padding: 16px; border-radius: 10px; font-weight: 600; margin-top: 15px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; }
+        .btn-cancel { display: block; text-align: center; color: #666; margin-top: 20px; text-decoration: none; cursor: pointer; font-size: 0.9rem; }
+        
+        /* --- SMALL MODALS (For Password & Language) --- */
+        .modal-small-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 200;
+            display: none; justify-content: center; align-items: center;
+        }
+        .modal-small { background: var(--bg-card); width: 350px; padding: 25px; border-radius: 15px; border: 1px solid #333; }
+        .modal-small h3 { margin-bottom: 20px; }
+        .modal-list { list-style: none; display: flex; flex-direction: column; gap: 5px; }
+        .modal-list li { padding: 12px; border-radius: 8px; cursor: pointer; color: #ccc; }
+        .modal-list li:hover { background: #222; color: white; }
+        .modal-list li.active { background: var(--primary); color: black; font-weight: 700; }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <div class="brand"><i class="fa-solid fa-graduation-cap"></i> EduBook</div>
+        <ul class="nav-links">
+            <li class="nav-item active" onclick="switchTab('dashboard', this)"><i class="fa-solid fa-grid-2"></i> Dashboard</li>
+            <li class="sidebar-action-btn" onclick="openAddPage()"><i class="fa-solid fa-plus"></i> Add Teacher</li>
+            <li class="nav-item" onclick="switchTab('teachers', this)"><i class="fa-solid fa-chalkboard-user"></i> Teachers</li>
+            <li class="nav-item" onclick="switchTab('students', this)"><i class="fa-solid fa-users"></i> Booking Requests</li>
+        </ul>
+        <div class="logout-container">
+            <div class="logout-btn" onclick="logout()"><i class="fa-solid fa-arrow-right-from-bracket"></i> Logout</div>
+        </div>
+    </div>
+
+    <div class="main-content">
+        
+        <div id="tab-dashboard" class="content-section active">
+            <div class="header">
+                <h2>Overview</h2>
+                <div class="header-profile-btn" onclick="openProfilePage()">
+                    <div class="h-text">Admin</div>
+                    <img src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png" class="h-avatar" id="header-avatar">
+                </div>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:20px;">
+                <div class="student-card" style="text-align:center; background:var(--bg-card)">
+                    <h1 id="stat-active" style="font-size:3rem; color:white;">0</h1><p style="color:#666">Active Students</p>
+                </div>
+                <div class="student-card" style="text-align:center; background:var(--bg-card)">
+                    <h1 id="stat-teachers" style="font-size:3rem; color:white;">0</h1><p style="color:#666">Teachers</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="tab-teachers" class="content-section">
+            <div class="header"><h2>Teachers List</h2></div>
+            <div class="list-container" id="teacher-list">
+                <p>Loading...</p>
+            </div>
+        </div>
+
+        <div id="tab-students" class="content-section">
+            <div class="header"><h2>Appointment Requests</h2></div>
+            <div class="req-header-tools">
+                <div class="req-search-bar"><i class="fa-solid fa-magnifying-glass"></i> Search booking...</div>
+                <div class="req-tabs">
+                    <div class="req-tab active">Pending (0)</div>
+                    <div class="req-tab">Approved</div>
+                    <div class="req-tab">Rejected</div>
+                </div>
+            </div>
+            <div id="student-requests-list" class="requests-grid">
+                <p style="color:#666">Loading requests...</p>
+            </div>
+        </div>
+
+        <div id="section-profile" class="full-overlay">
+            <div class="edit-header">
+                <div style="display:flex; align-items:center;">
+                    <button class="back-btn" onclick="closeAllOverlays()"><i class="fa-solid fa-chevron-left"></i></button>
+                    <div class="edit-title">Profile</div>
+                </div>
+                <button class="edit-action-btn" onclick="toggleEditProfile()" id="profile-edit-btn">Edit</button>
+            </div>
+
+            <div class="profile-wrapper">
+                <div class="profile-pic">
+                    <img id="profile-img-lg" src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png" alt="Profile">
+                    <div class="camera-badge"><i class="fa-solid fa-camera"></i></div>
+                </div>
+                <h2 class="prof-name" id="profile-name-display">Loading...</h2>
+                <p class="prof-id" style="color:#666;">Lead Administrator</p>
+            </div>
+
+            <div class="form-wrap">
+                <label class="f-label">Full Name</label>
+                <div class="f-group"><i class="fa-regular fa-user" style="color:#666; margin-right:10px;"></i><input type="text" id="prof-name" class="f-input" value="Michael Chen" disabled></div>
+                
+                <label class="f-label">Email Address</label>
+                <div class="f-group"><i class="fa-regular fa-envelope" style="color:#666; margin-right:10px;"></i><input type="email" id="prof-email" class="f-input" value="m.chen@school.edu" disabled></div>
+
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-top:20px;">
+                    <label class="f-label" style="margin-top:0;">Admin ID</label>
+                    <span class="verified-badge">VERIFIED</span>
+                </div>
+                <div class="f-group" style="opacity:0.7; cursor:pointer;" onclick="copyAdminID()"><i class="fa-regular fa-id-badge" style="color:#666; margin-right:10px;"></i><input type="text" id="prof-id" class="f-input" value="#88219-ADM" disabled style="cursor:pointer;"><i class="fa-regular fa-copy f-icon"></i></div>
+
+                <div class="settings-list">
+                    <div class="settings-header">Account Settings</div>
+                    <div class="setting-item" onclick="openPasswordModal()">
+                        <div class="setting-info"><i class="fa-solid fa-rotate"></i> Change Password</div>
+                        <div class="setting-action"><i class="fa-solid fa-chevron-right"></i></div>
+                    </div>
+                    <div class="setting-item" onclick="toggleNotifications()">
+                        <div class="setting-info"><i class="fa-regular fa-bell"></i> Notifications</div>
+                        <div class="setting-action">
+                            <label class="switch"><input type="checkbox" id="notif-toggle"><span class="slider"></span></label>
+                        </div>
+                    </div>
+                    <div class="setting-item" onclick="openLanguageModal()">
+                        <div class="setting-info"><i class="fa-solid fa-language"></i> Language</div>
+                        <div class="setting-action"><span id="lang-display">English</span> <i class="fa-solid fa-chevron-right"></i></div>
+                    </div>
+                </div>
+
+                <button id="btn-save-profile" class="btn-update" style="display:none;" onclick="saveProfile()"><i class="fa-solid fa-floppy-disk"></i> Save Changes</button>
+            </div>
+        </div>
+
+        <div id="section-teacher-edit" class="full-overlay">
+            <div class="edit-header">
+                <button class="back-btn" onclick="closeAllOverlays()"><i class="fa-solid fa-chevron-left"></i></button>
+                <div class="edit-title">Edit Teacher Profile</div>
+            </div>
+            <div class="profile-wrapper">
+                <div class="profile-pic">
+                    <img id="edit-photo-preview" src="https://cdn-icons-png.flaticon.com/512/4140/4140048.png" alt="Profile">
+                    <div class="camera-badge"><i class="fa-solid fa-camera"></i></div>
+                </div>
+                <h2 class="prof-name" id="edit-name-display">Loading...</h2>
+                <p class="prof-id" id="edit-id-display">#ID</p>
+            </div>
+            <div class="form-wrap">
+                <input type="hidden" id="edit-real-id"> <label class="f-label">Full Name</label>
+                <div class="f-group"><input type="text" id="edit-name" class="f-input"><i class="fa-solid fa-user f-icon"></i></div>
+                <label class="f-label">Department</label>
+                <div class="f-group"><select id="edit-dept" class="f-input" style="background:#15201b; color:white;"><option>Mathematics</option><option>Science</option><option>English</option></select><i class="fa-solid fa-chevron-down f-icon"></i></div>
+                <label class="f-label">Subject</label>
+                <div class="f-group"><input type="text" id="edit-subj" class="f-input"><i class="fa-solid fa-book f-icon"></i></div>
+                <label class="f-label">Email Address</label>
+                <div class="f-group"><input type="email" id="edit-email" class="f-input" readonly style="opacity:0.6"><i class="fa-solid fa-envelope f-icon"></i></div>
+                <button class="btn-update" onclick="saveTeacher()"><i class="fa-solid fa-floppy-disk"></i> Update Teacher</button>
+                <button class="btn-delete" onclick="deleteTeacher()"><i class="fa-solid fa-trash-can"></i> Delete Teacher</button>
+                <div class="btn-cancel" onclick="closeAllOverlays()">Cancel</div>
+            </div>
+        </div>
+
+        <div id="section-teacher-add" class="full-overlay">
+            <div class="edit-header">
+                <button class="back-btn" onclick="closeAllOverlays()"><i class="fa-solid fa-chevron-left"></i></button>
+                <div class="edit-title">Add New Teacher</div>
+            </div>
+            <div class="profile-wrapper">
+                <div class="profile-pic clickable" onclick="document.getElementById('add-photo-input').click()">
+                    <img id="add-photo-preview" src="https://cdn-icons-png.flaticon.com/512/1077/1077114.png" alt="Profile">
+                    <div class="camera-badge"><i class="fa-solid fa-camera"></i></div>
+                </div>
+                <input type="file" id="add-photo-input" accept="image/*" style="display: none;">
+                <h2 class="prof-name">New Profile</h2>
+                <p style="color: var(--text-muted); font-size: 0.8rem;">Click image to upload</p>
+            </div>
+            <div class="form-wrap">
+                <label class="f-label">Full Name</label>
+                <div class="f-group"><input type="text" id="add-name" class="f-input" placeholder="Enter full name"><i class="fa-solid fa-user f-icon"></i></div>
+                <label class="f-label">Department</label>
+                <div class="f-group"><select id="add-dept" class="f-input" style="background:#15201b; color:white;"><option>Mathematics</option><option>Science</option><option>English</option></select><i class="fa-solid fa-chevron-down f-icon"></i></div>
+                <label class="f-label">Subject</label>
+                <div class="f-group"><input type="text" id="add-subj" class="f-input" placeholder="e.g. Physics"><i class="fa-solid fa-book f-icon"></i></div>
+                <label class="f-label">Email Address</label>
+                <div class="f-group"><input type="email" id="add-email" class="f-input" placeholder="teacher@school.com"><i class="fa-solid fa-envelope f-icon"></i></div>
+                <button class="btn-update" onclick="createNewTeacher()" id="btn-create-teacher"><i class="fa-solid fa-check"></i> Save New Teacher</button>
+                <div class="btn-cancel" onclick="closeAllOverlays()">Cancel</div>
+            </div>
+        </div>
+
+        <div id="modal-password" class="modal-small-overlay">
+            <div class="modal-small">
+                <h3>Change Password</h3>
+                <div class="form-wrap">
+                    <label class="f-label">New Password</label>
+                    <div class="f-group">
+                        <input type="password" id="new-password" class="f-input" placeholder="Enter new password">
+                    </div>
+                    <button class="btn-update" onclick="confirmChangePassword()" style="margin-top:20px;">Update Password</button>
+                    <div class="btn-cancel" onclick="document.getElementById('modal-password').style.display='none'">Cancel</div>
+                </div>
+            </div>
+        </div>
+
+        <div id="modal-language" class="modal-small-overlay">
+            <div class="modal-small">
+                <h3>Select Language</h3>
+                <ul class="modal-list">
+                    <li onclick="setLanguage('English')" class="active">English</li>
+                    <li onclick="setLanguage('Spanish')">Spanish</li>
+                    <li onclick="setLanguage('French')">French</li>
+                    <li onclick="setLanguage('Hindi')">Hindi</li>
+                </ul>
+                <div class="btn-cancel" onclick="document.getElementById('modal-language').style.display='none'" style="margin-top:20px;">Cancel</div>
+            </div>
+        </div>
+
+    </div>
+
+    <script type="module" src="admin.js"></script>
+
+    <script>
+        // We attach this to 'window' so it can be called from HTML onclicks even though we're using modules
+        window.switchTab = function(tab, el) {
+            // Update sidebar active state
+            document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+            if(el.classList.contains('nav-item')) { el.classList.add('active'); }
+            
+            // Switch content sections
+            document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
+            document.getElementById('tab-' + tab).classList.add('active');
+            
+            // Close any open overlays when switching tabs
+            window.closeAllOverlays();
+        }
+    </script>
+</body>
+</html>
